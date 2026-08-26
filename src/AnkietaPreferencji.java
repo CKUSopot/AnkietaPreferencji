@@ -1,13 +1,11 @@
 import javax.swing.*;
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.FileReader;
-import java.io.FileWriter;
+import java.awt.*;
+import java.io.*;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Zadanie 1 — Ankieta preferencji czytelniczych
+ * Zadanie 1 — Ankieta preferencji czytelniczych Łatwe
  * Utwórz aplikację AnkietaPreferencji , w której użytkownik:
  * • Wpisuje swoje imię i nazwisko w JTextField
  * • Wybiera ulubiony gatunek literacki za pomocą JRadioButton (minimum 5 gatunków: Fantasy,
@@ -18,128 +16,139 @@ import java.util.List;
  * IOException.
  */
 
+// Klasa glowna reprezentujaca okno ankiety preferencji czytelniczych
 public class AnkietaPreferencji extends JFrame {
-    // Grupa przycisków radiowych zapewniająca wzajemne wykluczanie wyboru
-    private final ButtonGroup buttonGroup = new ButtonGroup();
-    // Lista przechowująca przyciski radiowe dla ułatwienia operacji na nich
-    private final List<JRadioButton> radioButtons = new ArrayList<>();
-    // Etykieta wyświetlająca wynik wyboru użytkownika
-    private final JLabel resultLabel = new JLabel("Ulubiony gatunek literacki:");
-    // Przycisk zatwierdzający wybór i zapisujący wynik do pliku
-    private final JButton submitButton = new JButton("Zatwierdź");
-    // Przycisk wczytujący poprzednio zapisany wynik z pliku
-    private final JButton wczytajButton = new JButton("Wczytaj wynik");
-    // Pole tekstowe do wpisania imienia użytkownika
-    private final JTextField nameField = new JTextField(5);
-    private final JTextField surnameField = new JTextField(5);
-    // Nazwa pliku, do którego zapisywane są wyniki ankiety
-    private static final String FILE_NAME = "ankieta.txt";
+    // Definiowanie kontrolek oraz elementow skladowych interfejsu
+    private final ButtonGroup grupaGatunkow = new ButtonGroup();
+    private final List<JRadioButton> przyciskiRadiowe = new ArrayList<>();
+    private final JLabel etykietaWyniku = new JLabel("Wybierz gatunek literacki:");
+    private final JButton przyciskZatwierdz = new JButton("Zatwierdź");
+    private final JButton przyciskWczytaj = new JButton("Wczytaj wynik");
+    private final JTextField poleDane = new JTextField(20);
+    private static final String NAZWA_PLIKU = "ankieta.txt";
 
-
+    // Konstruktor konfigurujacy okno i rozmieszczajacy elementy
     public AnkietaPreferencji() {
+        // Ustawienie parametrow poczatkowych ramki
         setTitle("Ankieta preferencji czytelniczych");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(420, 320);
-        //setResizable(false);
+        setSize(420, 350);
         setLocationRelativeTo(null);
 
         String[] gatunki = {"Fantasy", "Kryminał", "Romans", "Science-Fiction", "Horror"};
 
-        JPanel panel = new JPanel();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+        // Inicjalizacja panelu glownego o ukladzie pionowym
+        JPanel panelGlowny = new JPanel();
+        panelGlowny.setLayout(new BoxLayout(panelGlowny, BoxLayout.Y_AXIS));
+        panelGlowny.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
 
-        panel.add(new JLabel("Imię:"));
-        panel.add(nameField);
-        panel.add(new JLabel("Nazwisko:"));
-        panel.add(surnameField);
-        //panel.add(Box.createVerticalStrut(10));
-        panel.add(new JLabel("Wybierz ulubiony gatunek literacki:"));
+        // Dodanie pola tekstowego wraz z etykieta opisujaca
+        JLabel etykietaImie = new JLabel("Imię i nazwisko:");
+        etykietaImie.setAlignmentX(Component.CENTER_ALIGNMENT);
+        panelGlowny.add(etykietaImie);
+        panelGlowny.add(Box.createVerticalStrut(5));
 
-        // Dynamiczne tworzenie przycisków radiowych i dodawanie ich do grupy oraz panelu
-        for(String gatunek : gatunki) {
-            JRadioButton radioButton = new JRadioButton(gatunek);
-            radioButton.setActionCommand(gatunek);
-            buttonGroup.add(radioButton);
-            radioButtons.add(radioButton);
-            panel.add(radioButton);
-        };
+        poleDane.setAlignmentX(Component.CENTER_ALIGNMENT);
+        poleDane.setMaximumSize(new Dimension(300, 25));
+        panelGlowny.add(poleDane);
+        panelGlowny.add(Box.createVerticalStrut(15));
 
-        panel.add(Box.createVerticalStrut(10));
-        panel.add(resultLabel);
-        panel.add(Box.createVerticalStrut(5));
+        JLabel etykietaPytanie = new JLabel("Wybierz ulubiony gatunek literacki:");
+        etykietaPytanie.setAlignmentX(Component.CENTER_ALIGNMENT);
+        panelGlowny.add(etykietaPytanie);
+        panelGlowny.add(Box.createVerticalStrut(10));
 
-        JPanel buttonPanel = new JPanel();
-        buttonPanel.add(submitButton);
-        buttonPanel.add(wczytajButton);
-        panel.add(buttonPanel);
+        // Dodanie panelu z przyciskami radiowymi gatunkow
+        JPanel panelRadio = new JPanel();
+        panelRadio.setLayout(new BoxLayout(panelRadio, BoxLayout.Y_AXIS));
+        panelRadio.setOpaque(false);
+        panelRadio.setAlignmentX(Component.CENTER_ALIGNMENT);
+        panelRadio.setBorder(BorderFactory.createEmptyBorder(0, 130, 0, 50));
 
-        add(panel);
+        for (String gatunek : gatunki) {
+            JRadioButton pr = new JRadioButton(gatunek);
+            pr.setActionCommand(gatunek);
+            grupaGatunkow.add(pr);
+            przyciskiRadiowe.add(pr);
+            panelRadio.add(pr);
+            panelRadio.add(Box.createVerticalStrut(5));
+        }
 
-        submitButton.addActionListener(e -> {
-            String name = nameField.getText();
-            String surname = surnameField.getText();
-            if (name.isEmpty() || surname.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Podaj imię i nazwisko!",
-                        "Błąd", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-            ButtonModel buttonModel = buttonGroup.getSelection();
-            if (buttonModel == null) {
-                JOptionPane.showMessageDialog(this, "Wybierz ulubiony gatunek literacki!",
-                        "Błąd", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-            String resGatunek = buttonModel.getActionCommand();
-            resultLabel.setText("Wybrano: " + resGatunek);
+        panelGlowny.add(panelRadio);
+        panelGlowny.add(Box.createVerticalStrut(10));
 
-            try (BufferedWriter zapisywaczx = new BufferedWriter(new FileWriter(FILE_NAME))) {
-                zapisywaczx.write(name + " " + surname + " - " + resGatunek);
-                JOptionPane.showMessageDialog(this, "Wynik zapisany do pliku: " + FILE_NAME,
-                        "Sukces", JOptionPane.INFORMATION_MESSAGE);
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Błąd podczas zapisu do pliku: " + ex.getMessage(),
-                        "Błąd", JOptionPane.ERROR_MESSAGE);
-            }
-        });
+        etykietaWyniku.setAlignmentX(Component.CENTER_ALIGNMENT);
+        panelGlowny.add(etykietaWyniku);
+        panelGlowny.add(Box.createVerticalStrut(10));
 
-        wczytajButton.addActionListener(e -> {
-            try (BufferedReader czytnik = new BufferedReader(new FileReader(FILE_NAME))) {
-                String line = czytnik.readLine();
-                if (line != null) {
-                    String[] parts = line.split(" - ");
-                    if (parts.length == 2) {
-//                        String[] nameParts = parts[0].split(" ");
-//                        if (nameParts.length >= 2) {
-//                            nameField.setText(nameParts[0]);
-//                            surnameField.setText(nameParts[1]);
-//                        }
-                       // String gatunek = parts[1];
-                        nameField.setText(parts[0]);
-                        for (JRadioButton radioButton : radioButtons) {
-                            if (radioButton.getActionCommand().equals(parts[1])) {
-                                radioButton.setSelected(true);
-                                break;
-                            }
-                        }
-                        resultLabel.setText("Wczytano: " + parts[0] + " - " + parts[1]);
-                    }
-                }
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Błąd podczas wczytywania z pliku: " + ex.getMessage(),
-                        "Błąd", JOptionPane.ERROR_MESSAGE);
+        // Dodanie panelu przyciskow akcji na samym dole
+        JPanel panelPrzyciskow = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
+        panelPrzyciskow.setOpaque(false);
+        panelPrzyciskow.add(przyciskZatwierdz);
+        panelPrzyciskow.add(przyciskWczytaj);
+        panelPrzyciskow.setAlignmentX(Component.CENTER_ALIGNMENT);
+        panelGlowny.add(panelPrzyciskow);
 
-            }
-        });
+        add(panelGlowny);
 
+        // Rejestracja sluchaczy zdarzen dla przyciskow akcji
+        przyciskZatwierdz.addActionListener(e -> zapiszWynik());
+        przyciskWczytaj.addActionListener(e -> wczytajWynik());
     }
 
-    public static void main(String[] args) {
-        // Standardowe wywołanie konstruktora okna aplikacji i ustawienie jego widoczności
-        // SwingUtilities.invokeLater(() -> {
-            AnkietaPreferencji ankieta = new AnkietaPreferencji();
-            ankieta.setVisible(true);
-        // });
+    // Zapisywanie imienia oraz wybranego gatunku do pliku
+    private void zapiszWynik() {
+        String imie = poleDane.getText().trim();
+        if (imie.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Podaj imię!", "Błąd", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
 
+        ButtonModel wybranyModel = grupaGatunkow.getSelection();
+        if (wybranyModel == null) {
+            JOptionPane.showMessageDialog(this, "Nie wybrano gatunku!", "Błąd", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        String wybranyGatunek = wybranyModel.getActionCommand();
+        etykietaWyniku.setText("Wybrano: " + wybranyGatunek);
+
+        try (BufferedWriter zapisywacz = new BufferedWriter(new FileWriter(NAZWA_PLIKU))) {
+            zapisywacz.write(imie + ";" + wybranyGatunek);
+            JOptionPane.showMessageDialog(this, "Zapisano do pliku: " + NAZWA_PLIKU);
+        } catch (IOException wyjatek) {
+            JOptionPane.showMessageDialog(this, "Błąd zapisu: " + wyjatek.getMessage(), "Błąd", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    // Odczytywanie danych z pliku i przywracanie stanu
+    private void wczytajWynik() {
+        try (BufferedReader czytnik = new BufferedReader(new FileReader(NAZWA_PLIKU))) {
+            String linia = czytnik.readLine();
+            if (linia != null) {
+                String[] czesci = linia.split(";");
+                if (czesci.length == 2) {
+                    poleDane.setText(czesci[0]);
+                    for (JRadioButton pr : przyciskiRadiowe) {
+                        if (pr.getActionCommand().equals(czesci[1])) {
+                            pr.setSelected(true);
+                            break;
+                        }
+                    }
+                    etykietaWyniku.setText("Wczytano: " + czesci[0] + " wybrał(a) " + czesci[1]);
+                }
+            }
+        } catch (FileNotFoundException wyjatek) {
+            JOptionPane.showMessageDialog(this, "Plik nie istnieje.", "Info", JOptionPane.INFORMATION_MESSAGE);
+        } catch (IOException wyjatek) {
+            JOptionPane.showMessageDialog(this, "Błąd odczytu: " + wyjatek.getMessage(), "Błąd", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    // Uruchomienie watku graficznego aplikacji
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            new AnkietaPreferencji().setVisible(true);
+        });
     }
 }
